@@ -1,8 +1,15 @@
 ## [Unreleased]
 
+## [0.2.14] - 2026-11-30
+
+### Added
+
+- Gallery drag-reorder (`applyMultipleImageDragReorder`) and nested join-row ID helpers (`patchMultipleImageSelectorController`, `normalizeGalleryUploadEntry`, `joinUploadIdFrom`).
+- Optional WYSIWYG pickable wiring for `Kubik::MediaUpload` (admin search + engine initializer).
+
 ### Package
 
-- `@kubik-cms/media_library` **0.1.13** — version bump; rebuild `package/` when JS changes land.
+- Bump `@kubik-cms/media_library` to **0.1.14** (`npm run build` in `package/`, then `bin/kubik-gems sync --link-js` in host apps).
 
 ## [0.2.13] - 2026-11-04
 
