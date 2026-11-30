@@ -1,0 +1,49 @@
+// Drag-to-reorder for Kubik multiple_image_selector
+
+.kubik-media-gallery--reorderable {
+  > .kubik-image-placeholder {
+    .kubik-media-gallery--drag-handle {
+      cursor: grab;
+      touch-action: none;
+
+      &::after {
+        content: 'drag_indicator';
+        font-family: 'Material Symbols Outlined', sans-serif;
+        position: absolute;
+        top: 0.35rem;
+        left: 0.35rem;
+        z-index: 2;
+        font-size: 1.25rem;
+        line-height: 1;
+        color: var(--kubik-interface-color-grey-600);
+        background: rgb(255 255 255 / 0.92);
+        border-radius: 0.2rem;
+        padding: 0.15rem;
+        pointer-events: none;
+        box-shadow: 0 1px 2px rgb(0 0 0 / 0.08);
+      }
+    }
+  }
+}
+
+.kubik-media-gallery--drag-ghost {
+  opacity: 0.95;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.18);
+  border-radius: 0.3rem;
+  overflow: hidden;
+}
+
+.kubik-image-placeholder > .kubik-media-gallery--drop-placeholder {
+  flex: 0 0 204px;
+  width: 204px;
+  height: 204px;
+  margin: 0;
+  border: 2px dashed var(--kubik-interface-color-brand-400);
+  border-radius: 0.3rem;
+  background: var(--kubik-interface-color-brand-050, #f5f8fc);
+  box-sizing: border-box;
+}
+
+.kubik-media-gallery--drag-active > .kubik-image-placeholder:not(.kubik-media-gallery--item-dragging) {
+  transition: transform 0.12s ease-out;
+}

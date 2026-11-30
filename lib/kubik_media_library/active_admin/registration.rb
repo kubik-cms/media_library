@@ -269,6 +269,16 @@ module KubikMediaLibrary
             actions
           end
 
+          if KubikMediaLibrary.wysiwyg_available? && defined?(Kubik::WysiwygAutocomplete)
+            collection_action :wysiwyg_search, method: :get do
+              Kubik::WysiwygAutocomplete.render_json(
+                controller: self,
+                resource_class: active_admin_config.resource_class,
+                query: params[:q]
+              )
+            end
+          end
+
           instance_eval(&block) if block
           customize_block = KubikMediaLibrary.config.active_admin_customize_block
           instance_eval(&customize_block) if customize_block

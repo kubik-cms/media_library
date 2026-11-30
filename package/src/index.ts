@@ -7,6 +7,12 @@ import {
   KUBIK_MEDIA_LIBRARY_STIMULUS_MANIFEST,
   registerKubikMediaLibraryStimulusControllers
 } from './register_stimulus_controllers'
+import applyMultipleImageDragReorder from './multiple_image_drag_reorder'
+import {
+  patchMultipleImageSelectorController,
+  normalizeGalleryUploadEntry,
+  joinUploadIdFrom
+} from './multiple_image_selector_nested_ids'
 
 export default {
   ImageSelectorController,
@@ -15,7 +21,11 @@ export default {
   PdfPreviewController,
   CopyMediaLinkController,
   KUBIK_MEDIA_LIBRARY_STIMULUS_MANIFEST,
-  registerKubikMediaLibraryStimulusControllers
+  registerKubikMediaLibraryStimulusControllers,
+  applyMultipleImageDragReorder,
+  patchMultipleImageSelectorController,
+  normalizeGalleryUploadEntry,
+  joinUploadIdFrom
 }
 
 export {
@@ -25,5 +35,9 @@ export {
   PdfPreviewController,
   CopyMediaLinkController,
   KUBIK_MEDIA_LIBRARY_STIMULUS_MANIFEST,
-  registerKubikMediaLibraryStimulusControllers
+  registerKubikMediaLibraryStimulusControllers,
+  applyMultipleImageDragReorder,
+  patchMultipleImageSelectorController,
+  normalizeGalleryUploadEntry,
+  joinUploadIdFrom
 }

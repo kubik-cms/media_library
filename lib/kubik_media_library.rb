@@ -16,6 +16,7 @@ require "kubik/processing/adapter"
 require "kubik/processing/vips_adapter"
 require "kubik_media_library/view_helper"
 require "kubik_media_library/public_url"
+require "kubik_media_library/wysiwyg_pickable"
 
 # Optional dependencies
 begin
@@ -99,6 +100,10 @@ module KubikMediaLibrary
         ActiveSupport.on_load(:action_view) do
           include KubikMediaLibrary::ViewHelper
         end
+      end
+
+      initializer :kubik_media_library_wysiwyg_pickable do
+        KubikMediaLibrary::WysiwygPickable.install!
       end
 
       initializer :kubik_media_library_active_admin do |app|
