@@ -19,3 +19,10 @@ Rake::TestTask.new(:test) do |t|
 end
 
 task default: :test
+
+begin
+  require "bundler/audit/task"
+  Bundler::Audit::Task.new
+rescue LoadError
+  # bundler-audit is optional outside development
+end

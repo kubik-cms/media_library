@@ -16,10 +16,8 @@ class KubikMediaGalleryProcessingEnqueueTest < ActiveSupport::TestCase
   end
 
   test "does not start image pipeline for pdfs" do
-    upload = Kubik::MediaUpload.new(
-      aasm_state: "uploaded",
-      file_data: { "id" => "mediaupload/1/file/test.pdf" }
-    )
+    upload = Kubik::MediaUpload.create!(file: File.open(file_fixture("test_document.pdf"), "rb"))
+    upload.update_column(:aasm_state, "uploaded")
 
     refute upload.should_start_gallery_image_processing?
   end

@@ -19,6 +19,12 @@ rails g kubik:media_library:install
 
 The install generator adds database migrations, Shrine initializer, and `config/initializers/kubik_media_library.rb`.
 
+**Ruby:** 3.0 or newer (including 4.x).
+
+### Upgrading
+
+On **Rails 8+**, add `gem "formtastic", ">= 6.0"` to your Gemfile if ActiveAdmin media inputs raise `undefined method 'silence' for ActiveSupport::Deprecation`. This gem depends on **image_processing** 2.x and **mini_magick** 5.x — run `bundle update kubik_media_library image_processing mini_magick` after upgrading.
+
 ## Usage
 
 ```ruby

@@ -14,7 +14,7 @@ ActiveAdmin.register Example do
         inputs do
           input :dummy_title
           input :dummy_description
-          input :example_upload, as: 'kubik/single_media'
+          input :upload, as: "kubik/single_media"
         end
       end
     end

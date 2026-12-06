@@ -1,5 +1,31 @@
 ## [Unreleased]
 
+## [0.2.15] - 2026-12-06
+
+### Added
+
+- `spec.required_ruby_version` set to **>= 3.0** (Ruby 3.x and 4.x supported).
+- CI matrix on Ruby **3.2**, **3.3**, **3.4**, and **4.0** with PostgreSQL; `bundler-audit` job on every push/PR.
+- `rake bundle:audit:check` / `rake bundle:audit:update` (via `bundler-audit` dev dependency).
+- Ruby **4.0** Gemfile entries for default gems removed from stdlib (`benchmark`, `ostruct`).
+
+### Changed
+
+- **`image_processing` >= 2.0.3** and explicit **`mini_magick` >= 5.0** (security advisories; required by image_processing 2.x).
+- **`ruby-vips` >= 2.2.1**.
+- Dependency refresh (`addressable`, `rexml`, `rubyzip`, `selenium-webdriver`, etc.) — lockfile passes `bundler-audit`.
+
+### Fixed
+
+- `KubikMediaLibrary.normalize_gallery_media_tags` correctly splits comma-separated `media_tags` strings from filter forms.
+
+### Upgrading host apps (Rails 8+)
+
+- Pin **`formtastic` >= 6.0** in the Gemfile. ActiveAdmin may still resolve Formtastic 4.x, which calls removed `ActiveSupport::Deprecation.silence` and breaks admin forms.
+- After `bundle update kubik_media_library`, run `bundle update image_processing mini_magick` if versions are constrained elsewhere.
+
+No npm package release for this version (`@kubik-cms/media_library` unchanged).
+
 ## [0.2.14] - 2026-11-30
 
 ### Added

@@ -79,10 +79,13 @@ module KubikMediaLibrary
     # Normalizes tag params from gallery filter forms (array, legacy media_tag, blanks).
     def normalize_gallery_media_tags(params)
       source = params.to_h.with_indifferent_access
-      tags = Array(source[:media_tags]).map { |tag| tag.to_s.strip }.reject(&:blank?)
-      if tags.empty? && source[:media_tags].is_a?(String) && source[:media_tags].present?
-        tags = source[:media_tags].split(",").map(&:strip).reject(&:blank?)
-      end
+      raw_tags = source[:media_tags]
+      tags =
+        if raw_tags.is_a?(String) && raw_tags.present?
+          raw_tags.split(",").map(&:strip).reject(&:blank?)
+        else
+          Array(raw_tags).map { |tag| tag.to_s.strip }.reject(&:blank?)
+        end
       if tags.empty? && source[:media_tag].present?
         tags = [source[:media_tag].to_s.strip]
       end

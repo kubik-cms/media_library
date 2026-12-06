@@ -48,10 +48,10 @@ class KubikVipsAdapterModernFormatTest < ActiveSupport::TestCase
   end
 
   test "creates webp derivative alongside base derivative" do
-    skip "test_cover.jpg fixture missing" unless File.exist?("test/fixtures/files/test_cover.jpg")
+    KubikMediaLibrary::TestFileFixtures.ensure_test_cover_jpeg!
     skip "WebP encoding unavailable" unless Kubik::Processing::FormatSupport.available?(:webp)
 
-    upload = Kubik::MediaUpload.create!(image: File.open("test/fixtures/files/test_cover.jpg", "rb"))
+    upload = Kubik::MediaUpload.create!(image: KubikMediaLibrary::TestFileFixtures.open_test_cover_jpeg)
     OptimiseImageJob.perform_now(upload)
     upload.reload
 

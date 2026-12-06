@@ -1,0 +1,101 @@
+name: kubik-media-library-dev
+
+networks:
+  development:
+
+volumes:
+  db_data:
+  dev_gem_cache:
+  sample_gem_cache:
+  shared_data:
+
+services:
+  dev:
+    build:
+      context: ..
+      dockerfile: .devcontainer/Dockerfile
+    volumes:
+      - ..:/kubik_media_library:cached
+      - dev_gem_cache:/usr/local/bundle
+    env_file:
+      - .env
+    environment:
+      RAILS_ENV: test
+    depends_on:
+      active_admin_sample_db:
+        condition: service_started
+    networks:
+      - development
+    command: sleep infinity
+
+  active_admin_sample_db:
+    image: postgres:12.5-alpine
+    volumes:
+      - db_data:/var/lib/postgresql/data
+      - shared_data:/var/shared
+    networks:
+      - development
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: password
+    expose:
+      - "5432"
+
+  active_admin_sample_redis:
+    image: redis:4.0-alpine
+    command: redis-server
+    networks:
+      - development
+    volumes:
+      - shared_data:/var/shared/redis
+
+  active_admin_sample:
+    build:
+      context: ../.active_admin_sample
+      dockerfile: Dockerfile
+    volumes:
+      - ../.active_admin_sample:/var/app:cached
+      - ..:/kubik_media_library:cached
+      - shared_data:/var/shared
+      - sample_gem_cache:/usr/local/bundle/gems
+    networks:
+      - development
+    expose:
+      - "3000"
+    stdin_open: true
+    tty: true
+    env_file:
+      - ../.active_admin_sample/.env.development
+    entrypoint: dev-entrypoint.sh
+    command: ["rails", "server", "-p", "3000", "-b", "0.0.0.0"]
+    environment:
+      RAILS_ENV: development
+      WEBPACKER_DEV_SERVER_HOST: webpack
+    depends_on:
+      active_admin_sample_db:
+        condition: service_started
+      active_admin_sample_redis:
+        condition: service_started
+
+  webpack:
+    build:
+      context: ../.active_admin_sample
+      dockerfile: Dockerfile
+    command: bin/webpacker-dev-server
+    volumes:
+      - ../.active_admin_sample:/var/app:cached
+      - shared_data:/var/shared
+      - ..:/kubik_media_library:cached
+      - sample_gem_cache:/usr/local/bundle/gems
+    expose:
+      - "3035"
+    env_file:
+      - ../.active_admin_sample/.env.development
+    entrypoint: dev-entrypoint.sh
+    environment:
+      NODE_ENV: development
+      RAILS_ENV: development
+      WEBPACKER_DEV_SERVER_HOST: 0.0.0.0
+    depends_on:
+      active_admin_sample:
+        condition: service_started

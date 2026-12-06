@@ -16,7 +16,7 @@ module TestData
   end
 
   def uploaded_image
-    file = File.open("test/fixtures/files/test_cover.jpg", binmode: true)
+    file = File.open(File.join(ActiveSupport::TestCase.file_fixture_path, "test_cover.jpg"), binmode: true)
 
     # for performance we skip metadata extraction and assign test metadata
     uploaded_file = Shrine.upload(file, :store, metadata: false)

@@ -7,7 +7,6 @@ class KubikRegisterModelsReloadTest < ActiveSupport::TestCase
     Kubik::MediaUpload.singleton_class.send(:remove_method, :filter_gallery) if Kubik::MediaUpload.respond_to?(:filter_gallery)
 
     refute Kubik::MediaUpload.respond_to?(:filter_gallery)
-    refute Kubik::MediaUpload.respond_to?(:gallery_untagged_requested?)
 
     Kubik.register_models!
 

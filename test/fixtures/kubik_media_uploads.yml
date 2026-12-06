@@ -1,0 +1,29 @@
+image_example:
+  image_data: <%= {
+    "id" => "store/fixtures/test_cover.jpg",
+    "storage" => "store",
+    "metadata" => {
+      "filename" => "test_cover.jpg",
+      "mime_type" => "image/jpeg",
+      "size" => 1024,
+      "width" => 100,
+      "height" => 100
+    }
+  }.to_json %>
+  file_data: <%= {}.to_json %>
+  additional_info: <%= { "alt_text" => "" }.to_json %>
+  aasm_state: ready
+
+document_example:
+  image_data: <%= {}.to_json %>
+  file_data: <%= {
+    "id" => "store/fixtures/test_document.pdf",
+    "storage" => "store",
+    "metadata" => {
+      "filename" => "test_document.pdf",
+      "mime_type" => "application/pdf",
+      "size" => 2048
+    }
+  }.to_json %>
+  additional_info: <%= { "alt_text" => "" }.to_json %>
+  aasm_state: ready

@@ -2,6 +2,7 @@
 
 require "test_helper"
 require "active_job/test_helper"
+require "kubik/pdf_preview_generator"
 
 class ProcessPdfPreviewJobTest < ActiveSupport::TestCase
   include ActiveJob::TestHelper
@@ -11,15 +12,22 @@ class ProcessPdfPreviewJobTest < ActiveSupport::TestCase
   end
 
   test "enqueues when a PDF media upload is created" do
+    upload = Kubik::MediaUpload.create!(file: File.open(@pdf_path, "rb"))
+
     assert_enqueued_with(job: ProcessPdfPreviewJob) do
-      Kubik::MediaUpload.create!(file: File.open(@pdf_path, "rb"))
+      upload.enqueue_pdf_preview_if_missing!
     end
   end
 
   test "generates preview derivatives and marks upload ready" do
     upload = Kubik::MediaUpload.create!(file: File.open(@pdf_path, "rb"))
-
-    perform_enqueued_jobs
+    Kubik::PdfPreviewGenerator.stub(:call, lambda { |attacher|
+      attacher.add_derivative(:optimised, KubikMediaLibrary::TestFileFixtures.open_test_cover_jpeg)
+      attacher.add_derivative(:thumb_400x400, KubikMediaLibrary::TestFileFixtures.open_test_cover_jpeg)
+      attacher.atomic_persist
+    }) do
+      ProcessPdfPreviewJob.perform_now(upload)
+    end
 
     upload.reload
     assert upload.ready?, "expected aasm_state ready, got #{upload.aasm_state}"

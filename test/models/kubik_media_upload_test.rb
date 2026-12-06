@@ -10,30 +10,30 @@ class KubikMediaUploadTest < ActiveSupport::TestCase
     end
 
     test "instance defines the single upload method" do
-      assert @default_example.respond_to? :example_upload
+      assert @default_example.respond_to? :upload
     end
 
     test "instance returns nil when single upload empty" do
-      assert @default_example.example_upload.nil?
+      assert @default_example.upload.nil?
     end
 
     test "instance defines the multiple upload method" do
-      assert @default_example.respond_to? :example_gallery
+      assert @default_example.respond_to? :gallery
     end
 
     test "instance defines the multiple upload method as association" do
-      assert @default_example.example_gallery.is_a?(ActiveRecord::Associations::CollectionProxy)
+      assert @default_example.gallery.is_a?(ActiveRecord::Associations::CollectionProxy)
     end
 
     test "instance returns nil when multiple upload empty" do
-      assert @default_example.example_gallery.empty?
+      assert @default_example.gallery.empty?
     end
   end
 
   class UploadClasses < ActiveSupport::TestCase
     setup do
-      @image_example = Kubik::MediaUpload.create(image: File.open("test/fixtures/files/test_cover.jpg", "rb"))
-      @document_example = Kubik::MediaUpload.create(file: File.open("test/fixtures/files/test_document.pdf", "rb"))
+      @image_example = Kubik::MediaUpload.create(image: KubikMediaLibrary::TestFileFixtures.open_test_cover_jpeg)
+      @document_example = Kubik::MediaUpload.create(file: File.open(file_fixture("test_document.pdf"), "rb"))
     end
 
     test "correctly extracts mime_type from image" do

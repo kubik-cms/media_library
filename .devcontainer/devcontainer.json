@@ -1,0 +1,42 @@
+{
+  "name": "Kubik Media Library",
+  "dockerComposeFile": "docker-compose.yml",
+  "service": "dev",
+  "workspaceFolder": "/kubik_media_library",
+  "shutdownAction": "stopCompose",
+  "overrideCommand": true,
+  "runServices": [
+    "active_admin_sample_db",
+    "active_admin_sample_redis",
+    "active_admin_sample",
+    "webpack"
+  ],
+  "forwardPorts": [3000, 3035, 5432],
+  "portsAttributes": {
+    "3000": {
+      "label": "Active Admin sample app",
+      "onAutoForward": "notify"
+    },
+    "3035": {
+      "label": "Webpack dev server"
+    },
+    "5432": {
+      "label": "PostgreSQL"
+    }
+  },
+  "postCreateCommand": "bash .devcontainer/post-create.sh",
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "Shopify.ruby-lsp"
+      ],
+      "settings": {
+        "rubyLsp.bundleGemfile": "/kubik_media_library/Gemfile",
+        "terminal.integrated.defaultProfile.linux": "bash"
+      }
+    }
+  },
+  "remoteEnv": {
+    "BUNDLE_PATH": "/usr/local/bundle"
+  }
+}
