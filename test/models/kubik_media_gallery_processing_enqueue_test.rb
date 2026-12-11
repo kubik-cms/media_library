@@ -8,8 +8,11 @@ class KubikMediaGalleryProcessingEnqueueTest < ActiveSupport::TestCase
 
     refute upload.should_start_gallery_image_processing?
 
-    upload.image_data = { "id" => "mediaupload/1/image/test.jpg" }
+    upload.image_data = { "id" => "mediaupload/1/image/test.jpg", "storage" => "store" }
     assert upload.should_start_gallery_image_processing?
+
+    upload.image_data = { "id" => "cache/abc", "storage" => "cache" }
+    refute upload.should_start_gallery_image_processing?
 
     upload.aasm_state = "optimised"
     refute upload.should_start_gallery_image_processing?

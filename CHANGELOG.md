@@ -9,6 +9,11 @@
 
 - Gallery index tiles keep copy link and delete only; swap / crop / re-optimise actions are no longer shown on the index.
 
+### Fixed
+
+- `swap_image!` no longer removes the Shrine `:original` derivative before assigning the replacement file (which could leave the attacher without a stable attachment).
+- After swap, the optimise → thumbnail → resize pipeline is restarted once the new file is promoted to store (`gallery_image_in_store?`); gallery processing no longer starts while the attachment is still in cache.
+
 ## [0.2.15] - 2026-12-06
 
 ### Added
