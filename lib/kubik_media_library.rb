@@ -99,6 +99,19 @@ module KubikMediaLibrary
 
       config.assets.precompile += %w( kubik_media_gallery.js )
 
+      initializer "kubik_media_library.importmap_pin", after: :load_config_initializers do
+        map = defined?(::Rails) && ::Rails.application.config.respond_to?(:kubik_importmap) &&
+              ::Rails.application.config.kubik_importmap
+        next unless map
+
+        dist = root.join("package/dist/media_library.es.js")
+        next unless dist.exist?
+
+        map.pin "@kubik-cms/media_library",
+                to: "kubik_media_library/media_library.es.js",
+                preload: true
+      end
+
       initializer :kubik_media_library_view_helper do
         ActiveSupport.on_load(:action_view) do
           include KubikMediaLibrary::ViewHelper
