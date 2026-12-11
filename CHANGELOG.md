@@ -1,13 +1,23 @@
 ## [Unreleased]
 
+## [0.2.16] - 2026-12-11
+
 ### Added
 
-- Edit-screen only pipeline controls: swap image, regenerate crops (from optimised master), and re-optimise (`swap_image!`, `regenerate_crops_from_optimised!`, `optimised_master_ready?` on `Kubik::MediaUpload`).
-- ActiveAdmin member actions `regenerate_crops` and `swap_image`; legend header icon shortcuts on the media upload **edit** form.
+- Edit-screen **swap image** via expandable field under the preview (submits with **Update**); `swap_image!`, `regenerate_crops_from_optimised!`, and optimised-on-disk detection on `Kubik::MediaUpload`.
+- ActiveAdmin edit title-bar member actions **Re-optimise** and **Regenerate crops** (POST, `data-turbo=false`).
 
 ### Changed
 
-- Gallery index tiles keep copy link and delete only; swap / crop / re-optimise actions are no longer shown on the index.
+- Gallery index tiles keep copy link and delete only; pipeline controls are not shown on the index.
+- Edit **Update** redirects back to the same media edit screen with flash (was gallery index).
+- Regenerate crops syncs a missing Shrine `:optimised` derivative from an `optimised-*` file on disk when present.
+
+### Removed
+
+- Legend-header icon shortcuts and separate `swap_image` member action (swap uses **Update**).
+
+No npm package release for this version (`@kubik-cms/media_library` unchanged).
 
 ### Fixed
 

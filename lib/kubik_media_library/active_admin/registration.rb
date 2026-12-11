@@ -144,11 +144,46 @@ module KubikMediaLibrary
               end
             end
 
+            def media_upload_update_params
+              raw = permitted_params[:kubik_media_upload] || permitted_params[:media_upload]
+              raw&.to_h&.with_indifferent_access || {}
+            end
+
             def update
-              update! do |success, _failure|
-                KubikMediaLibrary::GalleryBroadcaster.broadcast!(resource)
-                success.html { redirect_to admin_kubik_media_uploads_path, allow_other_host: false }
+              attrs = media_upload_update_params
+              new_image = attrs.delete(:image)
+
+              if new_image.present?
+                return handle_image_swap_update(attrs, new_image)
               end
+
+              update! do |success, failure|
+                success.html do
+                  KubikMediaLibrary::GalleryBroadcaster.broadcast!(resource)
+                  redirect_to edit_admin_kubik_media_upload_path(resource),
+                              notice: 'Media updated.',
+                              allow_other_host: false
+                end
+                failure.html { render :edit, status: :unprocessable_entity }
+              end
+            end
+
+            def handle_image_swap_update(attrs, new_image)
+              if resource.swap_image!(new_image)
+                apply_media_upload_metadata!(attrs) if attrs.present?
+                redirect_after_media_maintenance(
+                  notice: 'Image swapped — optimisation and crops queued (same media ID).'
+                )
+              else
+                message = resource.errors.full_messages.presence&.join(', ') || 'Could not swap image.'
+                redirect_after_media_maintenance(alert: message)
+              end
+            end
+
+            def apply_media_upload_metadata!(attrs)
+              return if attrs.blank?
+
+              resource.update(attrs)
             end
 
             def regenerate
@@ -174,20 +209,6 @@ module KubikMediaLibrary
                 redirect_after_media_maintenance(
                   alert: 'Could not queue crop regeneration — optimised master not found.'
                 )
-              end
-            end
-
-            def swap_image
-              file = params.dig(:kubik_media_upload, :image)
-              if file.blank?
-                redirect_after_media_maintenance(alert: 'Choose an image file to swap.')
-              elsif resource.swap_image!(file)
-                redirect_after_media_maintenance(
-                  notice: 'Image swapped — optimisation and crops queued (same media ID).'
-                )
-              else
-                message = resource.errors.full_messages.presence&.join(', ') || 'Could not swap image.'
-                redirect_after_media_maintenance(alert: message)
               end
             end
 
@@ -218,7 +239,6 @@ module KubikMediaLibrary
 
           member_action :regenerate, method: :post
           member_action :regenerate_crops, method: :post
-          member_action :swap_image, method: :post
 
           action_item :regenerate_all, only: :index do
             link_to 'Regenerate all',
@@ -228,14 +248,15 @@ module KubikMediaLibrary
           end
 
           action_item :regenerate, only: :edit, if: proc {
-            resource.pdf_upload? || (resource.image_data.present? && resource.ready?)
+            resource.pdf_upload? || resource.image_data.present?
           } do
-            label = resource.pdf_upload? ? "Regenerate PDF preview" : "Re-optimise versions"
+            label = resource.pdf_upload? ? "Regenerate PDF preview" : "Re-optimise"
             confirm = resource.pdf_upload? ? "Regenerate the PDF preview thumbnails?" : "Re-run optimisation from the original and regenerate all versions?"
             link_to label,
                     regenerate_admin_kubik_media_upload_path(resource),
                     method: :post,
-                    data: { confirm: confirm }
+                    class: (resource.pdf_upload? ? nil : "admin-blue-action-button"),
+                    data: { confirm: confirm, turbo: false }
           end
 
           action_item :regenerate_crops, only: :edit, if: proc {
@@ -244,7 +265,11 @@ module KubikMediaLibrary
             link_to 'Regenerate crops',
                     regenerate_crops_admin_kubik_media_upload_path(resource),
                     method: :post,
-                    data: { confirm: 'Regenerate all crops from the optimised master? (Optimised master is kept.)' }
+                    class: "admin-alt-action-button",
+                    data: {
+                      confirm: 'Regenerate all crops from the optimised master? (Optimised master is kept.)',
+                      turbo: false
+                    }
           end
 
           form do |image|
@@ -265,6 +290,10 @@ module KubikMediaLibrary
                     columns do
                       column do
                         text_node image_tag image.object.image_url, class: 'media_image'
+                        text_node helpers.render(
+                          partial: "admin/kubik_media_uploads/swap_image_field",
+                          locals: { form: image }
+                        )
                       end
                       column do
                         image.fields_for :additional_info do |f|

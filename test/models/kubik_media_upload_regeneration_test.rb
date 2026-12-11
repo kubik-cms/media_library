@@ -18,6 +18,8 @@ class KubikMediaUploadRegenerationTest < ActiveSupport::TestCase
       end
     end
     upload.define_singleton_method(:update_column) { |*_args| true }
+    upload.define_singleton_method(:reload) { self }
+    upload.define_singleton_method(:sync_optimised_derivative_from_disk!) { nil }
     upload.define_singleton_method(:optimised_master_ready?) { true }
     upload.define_singleton_method(:may_create_thumbnails?) { true }
     queued = false
@@ -70,8 +72,42 @@ class KubikMediaUploadRegenerationTest < ActiveSupport::TestCase
 
   test "regenerate_crops_from_optimised! is false without optimised master" do
     upload = Kubik::MediaUpload.new(aasm_state: "ready", image_data: { "id" => "x" })
+    upload.define_singleton_method(:sync_optimised_derivative_from_disk!) { nil }
     upload.define_singleton_method(:optimised_master_ready?) { false }
 
     refute upload.regenerate_crops_from_optimised!
+  end
+
+  test "regenerate_crops_from_optimised! syncs optimised derivative from disk before crop regen" do
+    upload = Kubik::MediaUpload.new(aasm_state: "ready", image_data: { "id" => "mediaupload/1/image/x.jpg" })
+    derivatives = { original: true, landscape_800: true }
+    synced = false
+    upload.define_singleton_method(:image_attacher) do
+      Object.new.tap do |attacher|
+        attacher.define_singleton_method(:derivatives) { derivatives }
+        attacher.define_singleton_method(:remove_derivative) { |key, delete:| derivatives.delete(key) }
+        attacher.define_singleton_method(:atomic_persist) { true }
+        attacher.define_singleton_method(:add_derivative) do |key, _io|
+          derivatives[key] = true
+          synced = true if key == :optimised
+        end
+      end
+    end
+    upload.define_singleton_method(:optimised_master_file_on_disk) { Pathname("/tmp/optimised-test.jpg") }
+    upload.define_singleton_method(:update_column) { |*_args| true }
+    upload.define_singleton_method(:reload) { self }
+    upload.define_singleton_method(:may_create_thumbnails?) { true }
+    queued = false
+    upload.define_singleton_method(:create_thumbnails!) { queued = true }
+
+    file_opener = proc do |_path, &block|
+      block.call(StringIO.new("x")) if block
+    end
+    File.stub(:open, file_opener) do
+      assert upload.regenerate_crops_from_optimised!
+    end
+    assert synced
+    assert queued
+    assert derivatives.key?(:optimised)
   end
 end

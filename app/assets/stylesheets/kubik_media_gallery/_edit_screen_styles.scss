@@ -34,43 +34,21 @@
     gap: 0.5rem;
   }
 
-  .kubik-media-gallery--swap_image_form {
-    display: contents;
+  .kubik-media-gallery--swap_image {
+    margin: 0 0 1rem 1.5rem;
+    max-width: calc(100% - 1.5rem);
+
+    summary {
+      cursor: pointer;
+      color: var(--kubik-interface-color-grey-600);
+      font-size: var(--kubik-interface-font-size-small);
+      font-weight: 600;
+      margin-bottom: 0.5rem;
+    }
   }
 
-  .kubik-media-gallery--swap_image_label {
-    cursor: pointer;
-    margin: 0;
-    display: inline-flex;
-    align-items: center;
-    color: var(--kubik-interface-color-grey-500);
-    gap: 0.35rem;
-    font-size: var(--kubik-interface-font-size-small);
-    font-weight: 600;
-  }
-
-  .kubik-media-gallery--swap_image_input {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    padding: 0;
-    margin: -1px;
-    overflow: hidden;
-    clip: rect(0, 0, 0, 0);
-    white-space: nowrap;
-    border: 0;
-  }
-
-  .kubik-media-gallery--visually_hidden {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    padding: 0;
-    margin: -1px;
-    overflow: hidden;
-    clip: rect(0, 0, 0, 0);
-    white-space: nowrap;
-    border: 0;
+  .kubik-media-gallery--swap_image_body {
+    padding-top: 0.25rem;
   }
 
   .media_details_legend_title_text {

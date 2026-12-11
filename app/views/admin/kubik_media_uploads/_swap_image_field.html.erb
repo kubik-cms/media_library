@@ -1,0 +1,15 @@
+<% form = local_assigns.fetch(:form) %>
+
+<details class="kubik-media-gallery--swap_image">
+  <summary>Swap image</summary>
+  <div class="kubik-media-gallery--swap_image_body">
+    <%= form.input :image,
+                   as: :file,
+                   label: "New image",
+                   hint: "Choose a file and click Update on this page. The media ID stays the same; optimisation and crops are queued.",
+                   required: false,
+                   input_html: {
+                     accept: Kubik::MediaImageUploader::ALLOWED_TYPES.join(",")
+                   } %>
+  </div>
+</details>

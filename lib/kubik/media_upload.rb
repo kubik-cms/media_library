@@ -461,6 +461,8 @@ module Kubik
 
     def regenerate_crops_from_optimised!
       return false unless image_data.present?
+
+      sync_optimised_derivative_from_disk!
       return false unless optimised_master_ready?
 
       image_attacher.derivatives.each_key do |key|
@@ -470,6 +472,7 @@ module Kubik
       end
       image_attacher.atomic_persist
       update_column(:aasm_state, 'optimised') # rubocop:disable Rails/SkipsModelValidations
+      reload
       return false unless may_create_thumbnails?
 
       create_thumbnails!
@@ -480,9 +483,21 @@ module Kubik
       image_attacher.derivatives.key?(:optimised) || optimised_master_on_disk?
     end
 
-    # Host apps may override to detect an optimised file when shrine metadata is stale.
     def optimised_master_on_disk?
-      false
+      optimised_master_file_on_disk.present?
+    end
+
+    def optimised_master_file_on_disk
+      file = image_attacher.file
+      return nil unless file
+
+      storage = file.storage
+      return nil unless storage.is_a?(Shrine::Storage::FileSystem)
+
+      dir = Pathname(storage.directory).join(File.dirname(file.id.to_s))
+      return nil unless dir.directory?
+
+      dir.children.find { |f| f.file? && f.basename.to_s.start_with?('optimised-') }
     end
 
     def generate_thumbnails
@@ -709,6 +724,16 @@ module Kubik
 
         process! if may_process?
       end
+    end
+
+    def sync_optimised_derivative_from_disk!
+      return if image_attacher.derivatives.key?(:optimised)
+
+      path = optimised_master_file_on_disk
+      return if path.blank?
+
+      File.open(path) { |io| image_attacher.add_derivative(:optimised, io) }
+      image_attacher.atomic_persist
     end
 
     def send_to_optimising
