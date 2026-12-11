@@ -13,6 +13,8 @@
 
 - `swap_image!` no longer removes the Shrine `:original` derivative before assigning the replacement file (which could leave the attacher without a stable attachment).
 - After swap, the optimise → thumbnail → resize pipeline is restarted once the new file is promoted to store (`gallery_image_in_store?`); gallery processing no longer starts while the attachment is still in cache.
+- Swap control on the edit screen no longer uses a nested `<form>` (which could submit the main update form and save empty Editor.js JSON into `img_title`).
+- `gallery_title` / `gallery_display_name` extract plain text from WYSIWYG fields so empty Editor.js documents fall back to the filename.
 
 ## [0.2.15] - 2026-12-06
 

@@ -1,24 +1,40 @@
 <% upload = local_assigns.fetch(:upload) %>
 <% return unless upload.image_data.present? %>
 
-<%= form_with(
-      url: swap_image_admin_kubik_media_upload_path(upload),
-      method: :post,
-      multipart: true,
-      html: {
-        class: "kubik-media-gallery--swap_image_form",
-        data: { turbo: false }
-      }
-    ) do %>
+<%# Rendered inside the ActiveAdmin edit form on the edit screen — must not use a nested <form>. %>
+<div class="kubik-media-gallery--swap_image_form">
   <label class="kubik-media-gallery--swap_image_label kubik-media-gallery--media_item_container--icon"
          title="Swap image (keeps this media ID)">
     <%= file_field_tag(
-          "kubik_media_upload[image]",
+          nil,
           accept: Kubik::MediaImageUploader::ALLOWED_TYPES.join(","),
           class: "kubik-media-gallery--swap_image_input",
-          onchange: "if (!this.files.length) return; if (confirm('Replace this image? The media ID stays the same and all versions will be regenerated.')) { this.form.requestSubmit(); } else { this.value = ''; }"
+          onchange: <<~JS.squish
+            (function (input) {
+              if (!input.files.length) return;
+              if (!confirm('Replace this image? The media ID stays the same and all versions will be regenerated.')) {
+                input.value = '';
+                return;
+              }
+              var fd = new FormData();
+              fd.append('kubik_media_upload[image]', input.files[0]);
+              var meta = document.querySelector('meta[name="csrf-token"]');
+              var headers = meta ? { 'X-CSRF-Token': meta.content } : {};
+              fetch('#{swap_image_admin_kubik_media_upload_path(upload)}', {
+                method: 'POST',
+                body: fd,
+                credentials: 'same-origin',
+                headers: headers
+              }).then(function (response) {
+                window.location = response.redirected ? response.url : window.location.href;
+              }).catch(function () {
+                alert('Could not swap image.');
+                input.value = '';
+              });
+            })(this)
+          JS
         ) %>
     <span class="material-symbols-outlined" aria-hidden="true">autorenew</span>
     <span class="kubik-media-gallery--visually_hidden">Swap image</span>
   </label>
-<% end %>
+</div>

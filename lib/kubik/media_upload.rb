@@ -532,10 +532,22 @@ module Kubik
 
     def gallery_title
       info = (additional_info || {}).with_indifferent_access
-      if image_data.present?
-        info[:img_title].to_s.strip.presence
-      elsif file_data.present?
-        info[:document_title].to_s.strip.presence
+      raw = if image_data.present?
+              info[:img_title]
+            elsif file_data.present?
+              info[:document_title]
+            end
+
+      wysiwyg_plain_text_for_display(raw)
+    end
+
+    def wysiwyg_plain_text_for_display(raw)
+      return nil if raw.blank?
+
+      if KubikMediaLibrary.wysiwyg_available? && defined?(Kubik::Wysiwyg::PlainText)
+        Kubik::Wysiwyg::PlainText.from(raw).presence
+      else
+        raw.to_s.strip.presence
       end
     end
 
