@@ -433,6 +433,50 @@ module Kubik
       process!
     end
 
+    CROP_REGEN_PRESERVED_DERIVATIVES = %i[original optimised].freeze
+
+    # Replace the shrine original on an existing row (same primary key) and re-run the image pipeline.
+    def swap_image!(new_file)
+      return false if new_file.blank?
+      return false unless image_data.present?
+
+      image_attacher.derivatives.dup.each_key do |key|
+        image_attacher.remove_derivative(key, delete: true)
+      end
+      image_attacher.atomic_persist
+
+      self.image = new_file
+      self.aasm_state = 'uploaded'
+
+      save
+    end
+
+    def regenerate_crops_from_optimised!
+      return false unless image_data.present?
+      return false unless optimised_master_ready?
+
+      image_attacher.derivatives.each_key do |key|
+        next if CROP_REGEN_PRESERVED_DERIVATIVES.include?(key.to_sym)
+
+        image_attacher.remove_derivative(key, delete: true)
+      end
+      image_attacher.atomic_persist
+      update_column(:aasm_state, 'optimised') # rubocop:disable Rails/SkipsModelValidations
+      return false unless may_create_thumbnails?
+
+      create_thumbnails!
+      true
+    end
+
+    def optimised_master_ready?
+      image_attacher.derivatives.key?(:optimised) || optimised_master_on_disk?
+    end
+
+    # Host apps may override to detect an optimised file when shrine metadata is stale.
+    def optimised_master_on_disk?
+      false
+    end
+
     def generate_thumbnails
       resize!
     end

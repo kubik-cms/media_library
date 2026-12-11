@@ -1,5 +1,14 @@
 ## [Unreleased]
 
+### Added
+
+- Edit-screen only pipeline controls: swap image, regenerate crops (from optimised master), and re-optimise (`swap_image!`, `regenerate_crops_from_optimised!`, `optimised_master_ready?` on `Kubik::MediaUpload`).
+- ActiveAdmin member actions `regenerate_crops` and `swap_image`; legend header icon shortcuts on the media upload **edit** form.
+
+### Changed
+
+- Gallery index tiles keep copy link and delete only; swap / crop / re-optimise actions are no longer shown on the index.
+
 ## [0.2.15] - 2026-12-06
 
 ### Added

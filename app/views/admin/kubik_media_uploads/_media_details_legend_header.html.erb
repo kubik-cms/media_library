@@ -4,9 +4,14 @@
     <span class="media_details_legend_title_text"><%= title %></span>
     <%= render "copy_media_link_field", url: url, variant: :legend %>
   </div>
-  <% if upload.present? && lookup_context.exists?("kubik_ai/admin/media_upload_ai_legend_trigger", [], true) %>
+  <% if upload.present? && (upload.image_data.present? || lookup_context.exists?("kubik_ai/admin/media_upload_ai_legend_trigger", [], true)) %>
     <div class="media_details_legend_actions">
-      <%= render "kubik_ai/admin/media_upload_ai_legend_trigger", upload: upload %>
+      <% if upload.image_data.present? %>
+        <%= render "edit_image_pipeline_actions", upload: upload %>
+      <% end %>
+      <% if lookup_context.exists?("kubik_ai/admin/media_upload_ai_legend_trigger", [], true) %>
+        <%= render "kubik_ai/admin/media_upload_ai_legend_trigger", upload: upload %>
+      <% end %>
     </div>
   <% end %>
 </div>
