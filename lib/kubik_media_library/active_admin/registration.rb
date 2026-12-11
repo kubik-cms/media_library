@@ -187,15 +187,16 @@ module KubikMediaLibrary
             end
 
             def regenerate
-              notice =
-                if resource.pdf_upload?
-                  resource.regenerate_file_preview!
-                  'PDF preview regeneration queued'
-                else
-                  resource.regenerate_derivatives!
-                  'Re-optimise and regeneration queued'
-                end
-              redirect_after_media_maintenance(notice: notice)
+              if resource.pdf_upload?
+                resource.regenerate_file_preview!
+                redirect_after_media_maintenance(notice: 'PDF preview regeneration queued')
+              elsif resource.regenerate_derivatives!
+                redirect_after_media_maintenance(notice: 'Re-optimise and regeneration queued')
+              else
+                redirect_after_media_maintenance(
+                  alert: 'Could not queue re-optimise — the pipeline could not be restarted.'
+                )
+              end
             end
 
             def regenerate_crops

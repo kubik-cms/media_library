@@ -1,5 +1,12 @@
 ## [Unreleased]
 
+## [0.2.17] - 2026-12-11
+
+### Fixed
+
+- `regenerate_derivatives!` reloads AASM state after resetting to `uploaded` so `process!` runs from `ready` (and other) states and jobs are enqueued.
+- Re-optimise admin action shows an alert when regeneration fails instead of always showing success.
+
 ## [0.2.16] - 2026-12-11
 
 ### Added

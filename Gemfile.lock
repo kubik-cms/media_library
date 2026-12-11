@@ -27,7 +27,7 @@ GIT
 PATH
   remote: .
   specs:
-    kubik_media_library (0.2.16)
+    kubik_media_library (0.2.17)
       aasm (>= 4.12)
       activeadmin (>= 2.13)
       acts-as-taggable-on (>= 10.0)

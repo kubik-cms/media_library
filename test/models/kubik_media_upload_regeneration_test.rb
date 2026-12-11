@@ -3,6 +3,50 @@
 require "test_helper"
 
 class KubikMediaUploadRegenerationTest < ActiveSupport::TestCase
+  test "regenerate_derivatives! reloads and runs process from ready state" do
+    upload = Kubik::MediaUpload.new(aasm_state: "ready", image_data: { "id" => "mediaupload/1/image/x.jpg" })
+    upload.define_singleton_method(:image_attacher) do
+      derivatives = { original: true, optimised: true, landscape_800: true }
+      Object.new.tap do |attacher|
+        attacher.define_singleton_method(:derivatives) { derivatives }
+        attacher.define_singleton_method(:remove_derivative) { |key, delete:| derivatives.delete(key) }
+        attacher.define_singleton_method(:atomic_persist) { true }
+      end
+    end
+    reload_state = { count: 0 }
+    upload.define_singleton_method(:reload) do
+      reload_state[:count] += 1
+      self
+    end
+    upload.define_singleton_method(:update_column) do |name, value|
+      self.aasm_state = value.to_s if name.to_sym == :aasm_state
+      true
+    end
+    processed = false
+    upload.define_singleton_method(:process!) { processed = true }
+
+    assert upload.regenerate_derivatives!
+    assert processed
+    assert_equal 1, reload_state[:count]
+    assert_equal "uploaded", upload.aasm_state
+  end
+
+  test "regenerate_derivatives! is false when process cannot run" do
+    upload = Kubik::MediaUpload.new(aasm_state: "ready", image_data: { "id" => "x" })
+    upload.define_singleton_method(:image_attacher) do
+      Object.new.tap do |attacher|
+        attacher.define_singleton_method(:derivatives) { {} }
+        attacher.define_singleton_method(:remove_derivative) { |*_args| nil }
+        attacher.define_singleton_method(:atomic_persist) { true }
+      end
+    end
+    upload.define_singleton_method(:update_column) { |*_args| true }
+    upload.define_singleton_method(:reload) { self }
+    upload.define_singleton_method(:may_process?) { false }
+
+    refute upload.regenerate_derivatives!
+  end
+
   test "regenerate_crops_from_optimised! removes crops and restarts thumbnail pipeline" do
     upload = Kubik::MediaUpload.new(aasm_state: "ready", image_data: { "id" => "mediaupload/1/image/x.jpg" })
     removed = []

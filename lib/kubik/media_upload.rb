@@ -421,7 +421,7 @@ module Kubik
     end
 
     def regenerate_derivatives!
-      return unless image_data.present?
+      return false unless image_data.present?
 
       image_attacher.derivatives.each_key do |key|
         next if key == :original
@@ -429,8 +429,12 @@ module Kubik
         image_attacher.remove_derivative(key, delete: true)
       end
       image_attacher.atomic_persist
-      update_column(:aasm_state, 'uploaded')
+      update_column(:aasm_state, 'uploaded') # rubocop:disable Rails/SkipsModelValidations
+      reload
+      return false unless may_process?
+
       process!
+      true
     end
 
     CROP_REGEN_PRESERVED_DERIVATIVES = %i[original optimised].freeze
