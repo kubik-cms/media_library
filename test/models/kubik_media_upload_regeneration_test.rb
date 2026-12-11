@@ -75,6 +75,47 @@ class KubikMediaUploadRegenerationTest < ActiveSupport::TestCase
     assert removed.all? { |(_, delete)| delete }
   end
 
+  test "regenerate_crops_from_optimised! queues resize jobs when thumbnails already exist" do
+    upload = Kubik::MediaUpload.new(aasm_state: "resizing", image_data: { "id" => "mediaupload/1/image/x.jpg" })
+    states = []
+    upload.define_singleton_method(:image_attacher) do
+      derivatives = {
+        original: true,
+        optimised: true,
+        thumb_400x400: true,
+        thumb_200x200: true,
+        thumb_800x800: true,
+        landscape_800: true
+      }
+      Object.new.tap do |attacher|
+        attacher.define_singleton_method(:derivatives) { derivatives }
+        attacher.define_singleton_method(:remove_derivative) do |key, delete:|
+          derivatives.delete(key)
+        end
+        attacher.define_singleton_method(:atomic_persist) { true }
+      end
+    end
+    upload.define_singleton_method(:update_column) do |col, value|
+      states << value if col == :aasm_state
+      true
+    end
+    upload.define_singleton_method(:reload) { self }
+    upload.define_singleton_method(:sync_optimised_derivative_from_disk!) { nil }
+    upload.define_singleton_method(:optimised_master_ready?) { true }
+    upload.define_singleton_method(:image_derivative?) do |key|
+      image_attacher.derivatives.key?(key.to_sym)
+    end
+    thumbnail_pipeline = false
+    upload.define_singleton_method(:create_thumbnails!) { thumbnail_pipeline = true }
+    queued = 0
+    upload.define_singleton_method(:enqueue_missing_derivative_jobs!) { queued += 1; 2 }
+
+    assert upload.regenerate_crops_from_optimised!
+    refute thumbnail_pipeline
+    assert_equal 2, queued
+    assert_equal %i[landscape_800], upload.image_attacher.derivatives.keys - %i[original optimised thumb_400x400 thumb_200x200 thumb_800x800]
+  end
+
   test "swap_image! clears derived versions keeps original assigns file and resets state" do
     upload = Kubik::MediaUpload.new(aasm_state: "ready", image_data: { "id" => "mediaupload/1/image/x.jpg" })
     removed = []
@@ -93,25 +134,12 @@ class KubikMediaUploadRegenerationTest < ActiveSupport::TestCase
     upload.define_singleton_method(:image=) { |file| assigned = file }
     upload.define_singleton_method(:save) { true }
 
-    pipeline_callbacks = []
-    upload.define_singleton_method(:after_commit) { |&block| pipeline_callbacks << block }
-
     file = StringIO.new("fake")
     assert upload.swap_image!(file)
     assert_equal file, assigned
     assert_equal "uploaded", upload.aasm_state
     assert_equal %i[optimised landscape_800], removed
-    assert_equal 1, pipeline_callbacks.size
-
-    processed = false
-    upload.define_singleton_method(:reload) { self }
-    upload.define_singleton_method(:gallery_progress_uploaded?) { true }
-    upload.define_singleton_method(:gallery_image_in_store?) { true }
-    upload.define_singleton_method(:may_process?) { true }
-    upload.define_singleton_method(:process!) { processed = true }
-
-    pipeline_callbacks.each(&:call)
-    assert processed
+    assert upload.gallery_pipeline_restart_after_swap
   end
 
   test "regenerate_crops_from_optimised! is false without optimised master" do

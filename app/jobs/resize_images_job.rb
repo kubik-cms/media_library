@@ -6,8 +6,13 @@ class ResizeImagesJob < ApplicationJob
   end
 
   def perform(record, thumb, options)
-    return unless record.image_data.present?
+    thumb = thumb.to_sym
+    record.with_lock do
+      record.reload
+      return unless record.image_data.present?
+      return if record.image_derivative?(thumb)
 
-    KubikMediaLibrary.processor.create_derivative(record, record.image_attacher, thumb, options)
+      KubikMediaLibrary.processor.create_derivative(record, record.image_attacher, thumb, options)
+    end
   end
 end

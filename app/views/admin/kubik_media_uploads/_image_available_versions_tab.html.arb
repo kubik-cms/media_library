@@ -6,10 +6,14 @@ attributes_table_for image.object do
     )
   end
   row 'Optimised' do
-    render(
-      partial: "admin/kubik_media_uploads/media_version_line",
-      locals: { label: "Optimised", url: image.object.image_url(:optimised) }
-    )
+    if image.object.image_derivative?(:optimised)
+      render(
+        partial: "admin/kubik_media_uploads/media_version_line",
+        locals: { label: "Optimised", url: image.object.image_url(:optimised) }
+      )
+    else
+      span(class: "kubik-media-version-line kubik-media-version-line--missing") { "Not generated yet" }
+    end
   end
   Kubik::MediaUpload.available_derivatives.each do |group, crops|
     row group.to_s.humanize do

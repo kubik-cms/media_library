@@ -7,7 +7,13 @@
     <% end %>
     <% derivative_rows.each do |derivative, label| %>
       <div class="kubik-media-version-line-row">
-        <%= render "media_version_line", label: label, url: upload.image_url(derivative) %>
+        <% if upload.image_derivative?(derivative) %>
+          <%= render "media_version_line", label: label, url: upload.image_url(derivative) %>
+        <% else %>
+          <span class="kubik-media-version-line kubik-media-version-line--missing">
+            <%= label %> — not generated yet
+          </span>
+        <% end %>
       </div>
     <% end %>
   <% end %>

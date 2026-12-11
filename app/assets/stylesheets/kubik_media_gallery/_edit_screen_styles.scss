@@ -37,18 +37,13 @@
   .kubik-media-gallery--swap_image {
     margin: 0 0 1rem 1.5rem;
     max-width: calc(100% - 1.5rem);
-
-    summary {
-      cursor: pointer;
-      color: var(--kubik-interface-color-grey-600);
-      font-size: var(--kubik-interface-font-size-small);
-      font-weight: 600;
-      margin-bottom: 0.5rem;
-    }
   }
 
-  .kubik-media-gallery--swap_image_body {
-    padding-top: 0.25rem;
+  // Single swap control under the preview — hide stray Shrine image/file pickers elsewhere on the form.
+  form fieldset.inputs > ol > li.file:not(.kubik-media-gallery--swap_image-field),
+  form fieldset.inputs > ol > li#kubik_media_upload_file_input,
+  form fieldset.inputs > ol > li#media_upload_file_input {
+    display: none !important;
   }
 
   .media_details_legend_title_text {
@@ -126,6 +121,11 @@
       align-items: center;
       flex-wrap: wrap;
       gap: 0.35rem 0.5rem;
+
+      &--missing {
+        color: var(--kubik-interface-color-grey-500);
+        font-style: italic;
+      }
 
       &__url {
         color: var(--kubik-interface-color-grey-600);

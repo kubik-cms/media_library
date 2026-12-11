@@ -152,6 +152,7 @@ module KubikMediaLibrary
             def update
               attrs = media_upload_update_params
               new_image = attrs.delete(:image)
+              attrs.delete(:file)
 
               if new_image.present?
                 return handle_image_swap_update(attrs, new_image)
@@ -183,38 +184,28 @@ module KubikMediaLibrary
             def apply_media_upload_metadata!(attrs)
               return if attrs.blank?
 
+              attrs = attrs.deep_dup
+              if attrs[:additional_info].present?
+                incoming = KubikMediaLibrary::WysiwygPlainText.strip_empty_wysiwyg_fields!(
+                  attrs[:additional_info]
+                )
+                attrs[:additional_info] = resource.additional_info.to_h.merge(incoming.to_h)
+              end
+
               resource.update(attrs)
-            end
-
-            def regenerate
-              if resource.pdf_upload?
-                resource.regenerate_file_preview!
-                redirect_after_media_maintenance(notice: 'PDF preview regeneration queued')
-              elsif resource.regenerate_derivatives!
-                redirect_after_media_maintenance(notice: 'Re-optimise and regeneration queued')
-              else
-                redirect_after_media_maintenance(
-                  alert: 'Could not queue re-optimise — the pipeline could not be restarted.'
-                )
-              end
-            end
-
-            def regenerate_crops
-              if resource.pdf_upload? || resource.image_data.blank?
-                redirect_after_media_maintenance(
-                  alert: 'Only images with an optimised master can regenerate crops.'
-                )
-              elsif resource.regenerate_crops_from_optimised!
-                redirect_after_media_maintenance(notice: 'Crop regeneration queued')
-              else
-                redirect_after_media_maintenance(
-                  alert: 'Could not queue crop regeneration — optimised master not found.'
-                )
-              end
             end
 
             def redirect_after_media_maintenance(notice: nil, alert: nil)
               KubikMediaLibrary::GalleryBroadcaster.broadcast!(resource)
+              if notice.present? &&
+                 resource.image_data.present? &&
+                 !resource.derivatives_complete? &&
+                 resource.aasm_state != "uploaded"
+                missing = resource.enqueue_missing_derivative_jobs!
+                if missing.positive?
+                  notice = "#{notice} Queued #{missing} missing #{'version'.pluralize(missing)}."
+                end
+              end
               redirect_to(
                 edit_admin_kubik_media_upload_path(resource),
                 notice: notice,
@@ -238,8 +229,32 @@ module KubikMediaLibrary
             redirect_to collection_path, notice: 'Regeneration queued for all images'
           end
 
-          member_action :regenerate, method: :post
-          member_action :regenerate_crops, method: :post
+          member_action :regenerate, method: :post do
+            if resource.pdf_upload?
+              resource.regenerate_file_preview!
+              redirect_after_media_maintenance(notice: 'PDF preview regeneration queued')
+            elsif resource.regenerate_derivatives!
+              redirect_after_media_maintenance(notice: 'Re-optimise and regeneration queued')
+            else
+              redirect_after_media_maintenance(
+                alert: 'Could not queue re-optimise — the pipeline could not be restarted.'
+              )
+            end
+          end
+
+          member_action :regenerate_crops, method: :post do
+            if resource.pdf_upload? || resource.image_data.blank?
+              redirect_after_media_maintenance(
+                alert: 'Only images with an optimised master can regenerate crops.'
+              )
+            elsif resource.regenerate_crops_from_optimised!
+              redirect_after_media_maintenance(notice: 'Crop regeneration queued')
+            else
+              redirect_after_media_maintenance(
+                alert: 'Could not queue crop regeneration — optimised master not found.'
+              )
+            end
+          end
 
           action_item :regenerate_all, only: :index do
             link_to 'Regenerate all',
@@ -291,10 +306,18 @@ module KubikMediaLibrary
                     columns do
                       column do
                         text_node image_tag image.object.image_url, class: 'media_image'
-                        text_node helpers.render(
-                          partial: "admin/kubik_media_uploads/swap_image_field",
-                          locals: { form: image }
-                        )
+                        div class: "kubik-media-gallery--swap_image" do
+                          image.input :image,
+                                      as: :file,
+                                      label: "Swap image",
+                                      hint: "Choose a replacement file, then click Update. This media ID stays the same; optimisation and crops are queued.",
+                                      required: false,
+                                      wrapper_html: { class: "kubik-media-gallery--swap_image-field" },
+                                      input_html: {
+                                        accept: Kubik::MediaImageUploader::ALLOWED_TYPES.join(","),
+                                        class: "kubik-media-gallery--swap_image-input"
+                                      }
+                        end
                       end
                       column do
                         image.fields_for :additional_info do |f|

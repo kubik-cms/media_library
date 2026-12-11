@@ -17,6 +17,7 @@ require "kubik/processing/vips_adapter"
 require "kubik_media_library/view_helper"
 require "kubik_media_library/public_url"
 require "kubik_media_library/wysiwyg_pickable"
+require "kubik_media_library/wysiwyg_plain_text"
 
 # Optional dependencies
 begin

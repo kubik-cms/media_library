@@ -66,6 +66,16 @@ class KubikMediaUploadTest < ActiveSupport::TestCase
       assert_equal @image_example.upload_filename, @image_example.gallery_display_name
     end
 
+    test "gallery_display_name ignores empty editor.js img_title" do
+      @image_example.update!(
+        additional_info: @image_example.additional_info.merge(
+          "img_title" => '{"time":1,"blocks":[],"version":"2.27.2"}'
+        )
+      )
+
+      assert_equal @image_example.upload_filename, @image_example.gallery_display_name
+    end
+
     test "public_media_url returns file url for documents and image url for images" do
       assert_equal @document_example.file_url, @document_example.public_media_url
       assert_equal @image_example.image_url, @image_example.public_media_url

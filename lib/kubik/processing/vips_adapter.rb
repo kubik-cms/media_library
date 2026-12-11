@@ -37,6 +37,21 @@ module Kubik
         end
       end
 
+      def backfill_modern_variants(record, attacher, name)
+        return [] unless record.image_data.present?
+
+        name = name.to_sym
+        return [] unless attacher.derivatives.key?(name)
+
+        created = []
+        record.image(name).open do |io|
+          source = ImageProcessing::Vips.source(io).call
+          create_modern_variants(attacher, source, name).each { |variant| created << variant }
+        end
+        attacher.atomic_persist if created.any?
+        created
+      end
+
       def create_derivative(record, attacher, name, spec)
         return [] unless record.image_data.present?
 
@@ -74,6 +89,8 @@ module Kubik
 
         available_modern_formats.each do |format|
           variant_name = :"#{name}_#{format}"
+          next if attacher.derivatives.key?(variant_name)
+
           quality = KubikMediaLibrary.config.modern_format_quality.fetch(format, 80)
 
           variant_file = ImageProcessing::Vips

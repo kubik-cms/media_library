@@ -168,7 +168,10 @@ module Kubik
     # Start derivative jobs only after the row (and Shrine attachment) is committed.
     # `after_create` can enqueue before promote/store finishes; PDF previews use the same pattern below.
     after_commit :start_gallery_image_processing!, if: :should_start_gallery_image_processing?
+    after_commit :restart_gallery_pipeline_after_swap!, if: :gallery_pipeline_restart_after_swap_requested?
     after_commit :broadcast_gallery_live_update!, on: :update, if: :gallery_broadcast_state_changed?
+
+    attr_accessor :gallery_pipeline_restart_after_swap
 
     if defined?(ActsAsTaggableOn)
       acts_as_taggable_on :media_tags
@@ -437,7 +440,17 @@ module Kubik
       true
     end
 
-    CROP_REGEN_PRESERVED_DERIVATIVES = %i[original optimised].freeze
+    def self.crop_regen_preserved_derivatives
+      @crop_regen_preserved_derivatives ||= begin
+        keys = [:original, :optimised] + REQUIRED_THUMB_DERIVATIVES.keys
+        KubikMediaLibrary.processor.available_modern_formats.each do |format|
+          REQUIRED_THUMB_DERIVATIVES.each_key do |thumb_name|
+            keys << :"#{thumb_name}_#{format}"
+          end
+        end
+        keys.uniq.freeze
+      end
+    end
 
     # Replace the shrine original on an existing row (same primary key) and re-run the image pipeline.
     def swap_image!(new_file)
@@ -448,9 +461,11 @@ module Kubik
 
       self.image = new_file
       self.aasm_state = 'uploaded'
+      self.gallery_pipeline_restart_after_swap = true
       return false unless save
 
-      queue_gallery_pipeline_restart_after_swap!
+      promote_swapped_image_to_store!
+      restart_gallery_pipeline_after_swap!
       true
     end
 
@@ -470,17 +485,45 @@ module Kubik
       return false unless optimised_master_ready?
 
       image_attacher.derivatives.each_key do |key|
-        next if CROP_REGEN_PRESERVED_DERIVATIVES.include?(key.to_sym)
+        next if self.class.crop_regen_preserved_derivatives.include?(key.to_sym)
 
         image_attacher.remove_derivative(key, delete: true)
       end
       image_attacher.atomic_persist
-      update_column(:aasm_state, 'optimised') # rubocop:disable Rails/SkipsModelValidations
       reload
-      return false unless may_create_thumbnails?
 
-      create_thumbnails!
+      if required_thumbnails_present?
+        queue_crop_derivative_jobs!
+      else
+        update_column(:aasm_state, 'optimised') # rubocop:disable Rails/SkipsModelValidations
+        reload
+        return false unless may_create_thumbnails?
+
+        create_thumbnails!
+      end
       true
+    end
+
+    def required_thumbnails_present?
+      REQUIRED_THUMB_DERIVATIVES.keys.all? { |key| image_derivative?(key) }
+    end
+
+    # Kick resize jobs for missing crop derivatives without rewinding optimised → thumbnails.
+    def queue_crop_derivative_jobs!
+      update_column(:aasm_state, 'resizing') unless aasm_state == 'resizing' # rubocop:disable Rails/SkipsModelValidations
+      reload
+      enqueue_missing_derivative_jobs!
+      CreateImageThumbnailsJob.perform_later(self) if missing_thumbnail_modern_variants?
+    end
+
+    def missing_thumbnail_modern_variants?
+      REQUIRED_THUMB_DERIVATIVES.keys.any? do |thumb_name|
+        next false unless image_derivative?(thumb_name)
+
+        KubikMediaLibrary.processor.available_modern_formats.any? do |format|
+          !image_derivative?(modern_derivative_key(thumb_name, format))
+        end
+      end
     end
 
     def optimised_master_ready?
@@ -551,11 +594,13 @@ module Kubik
 
     def gallery_title
       info = (additional_info || {}).with_indifferent_access
-      if image_data.present?
-        info[:img_title].to_s.strip.presence
-      elsif file_data.present?
-        info[:document_title].to_s.strip.presence
-      end
+      raw =
+        if image_data.present?
+          info[:img_title]
+        elsif file_data.present?
+          info[:document_title]
+        end
+      KubikMediaLibrary::WysiwygPlainText.display_text(raw)
     end
 
     def gallery_display_name
@@ -597,6 +642,22 @@ module Kubik
 
     def image_derivative?(key)
       image_data.present? && image_attacher.derivatives.key?(key.to_sym)
+    end
+
+    # Re-queue resize jobs for derivatives absent from shrine metadata (e.g. after concurrent job races).
+    def enqueue_missing_derivative_jobs!
+      return 0 unless image_data.present?
+
+      queued = 0
+      self.class.available_derivatives.except(:thumb).each_value do |thumbs|
+        thumbs.each do |thumb_name, options|
+          next if image_derivative?(thumb_name)
+
+          ResizeImagesJob.perform_later(self, thumb_name, options)
+          queued += 1
+        end
+      end
+      queued
     end
 
     def modern_derivative_key(base_key, format = :webp)
@@ -660,6 +721,28 @@ module Kubik
       process!
     end
 
+    def gallery_pipeline_restart_after_swap_requested?
+      gallery_pipeline_restart_after_swap == true
+    end
+
+    # Re-run optimise → thumbnails → crops after swap once Shrine has promoted to store.
+    def restart_gallery_pipeline_after_swap!
+      reload
+      return unless aasm_state == "uploaded"
+      return unless gallery_progress_uploaded?
+      return unless gallery_image_in_store?
+
+      self.gallery_pipeline_restart_after_swap = false
+      process! if may_process?
+    end
+
+    def promote_swapped_image_to_store!
+      return if gallery_image_in_store?
+
+      image_attacher.atomic_promote
+      reload
+    end
+
     def gallery_progress_uploaded?
       (image_data.present? && image_data["id"].present?) ||
         (file_data.present? && file_data["id"].present?)
@@ -716,18 +799,6 @@ module Kubik
         image_attacher.remove_derivative(key, delete: true)
       end
       image_attacher.atomic_persist
-    end
-
-    # Shrine promotes cache → store in a follow-up commit after swap; kick the pipeline once stored.
-    def queue_gallery_pipeline_restart_after_swap!
-      after_commit do
-        reload
-        next unless aasm_state == "uploaded"
-        next unless gallery_progress_uploaded?
-        next unless gallery_image_in_store?
-
-        process! if may_process?
-      end
     end
 
     def sync_optimised_derivative_from_disk!

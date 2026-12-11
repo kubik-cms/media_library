@@ -3,7 +3,7 @@
 require "test_helper"
 
 class GalleryBroadcasterTest < ActiveSupport::TestCase
-  test "broadcasts turbo stream to kubik_media_gallery" do
+  test "broadcasts turbo stream to gallery and modal gallery streams" do
     upload = kubik_media_uploads(:image_example)
     broadcasts = []
 
@@ -14,5 +14,6 @@ class GalleryBroadcasterTest < ActiveSupport::TestCase
     end
 
     assert_includes broadcasts, "kubik_media_gallery"
+    assert_includes broadcasts, "kubik_media_gallery_modal"
   end
 end

@@ -11,6 +11,10 @@ module Kubik
         raise NotImplementedError
       end
 
+      def backfill_modern_variants(_record, _attacher, _name)
+        []
+      end
+
       def available_modern_formats
         Kubik::Processing::FormatSupport.available_formats(
           KubikMediaLibrary.config.modern_formats

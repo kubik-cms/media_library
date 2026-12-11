@@ -2,7 +2,7 @@
 <% modal = local_assigns.fetch(:modal) { false } %>
 <% gallery_filter_params = local_assigns.fetch(:gallery_filter_params) { @gallery_filter_params || {} } %>
 <% collection = local_assigns.fetch(:collection) { @collection } %>
-<%= turbo_stream_from "kubik_media_gallery" %>
+<%= turbo_stream_from(modal ? "kubik_media_gallery_modal" : "kubik_media_gallery") %>
 <div class="media-library-listing-container">
   <div class="media-library-listing-container__upload"
        id="kubik-media-gallery--file_upload_form--container"

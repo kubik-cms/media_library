@@ -1,5 +1,33 @@
 ## [Unreleased]
 
+### Fixed
+
+- **Regenerate crops** keeps thumbnail derivatives, uses a fast path to queue missing `ResizeImagesJob`s when uploads are already in `resizing`, and `CreateImageThumbnailsJob` re-queues resize work when the record is stuck in `resizing`.
+- Thumbnail **WebP/AVIF** variants are preserved on crop regen, backfilled when the raster thumb exists without modern formats, and queued from the crop fast path when needed.
+- `swap_image!` no longer calls instance `after_commit` (raises in Active Record); reprocessing still starts via `after_commit :start_gallery_image_processing!` when the swapped file is in store.
+- **Gallery display name** no longer shows raw Editor.js JSON when `img_title` is an empty WYSIWYG payload (falls back to filename); swap/update no longer overwrites titles with empty editor state from untouched fields.
+- **Swap image** automatically restarts the optimise → thumbnails → crops pipeline after Shrine promotes the replacement file to store (without using invalid instance `after_commit`).
+- Redirect after swap no longer queues resize jobs while the upload is still in the initial `uploaded` state.
+
+### Changed
+
+- Edit-screen **Swap image** is a single file field under the preview (label “Swap image”, hint text); the collapsible wrapper is removed.
+- Image edit form shows a single swap file field under the preview (fix ActiveAdmin Arbre duplication when the field was rendered via an ERB partial inside `text_node`).
+
+## [0.2.19] - 2026-12-11
+
+### Fixed
+
+- Available versions tab no longer shows the optimised URL as a stand-in for missing crops (labels missing derivatives as “not generated yet”).
+- `ResizeImagesJob` / `CreateImageThumbnailsJob` use row locks and skip existing derivatives to avoid concurrent `image_data` races dropping crops.
+- After successful re-optimise / crop regen, any still-missing base versions are re-queued automatically.
+
+## [0.2.18] - 2026-12-11
+
+### Fixed
+
+- ActiveAdmin `member_action :regenerate` / `:regenerate_crops` without blocks was replacing the controller implementations and returning **204 No Content** (no pipeline, no redirect). Logic now lives in the `member_action` blocks.
+
 ## [0.2.17] - 2026-12-11
 
 ### Fixed
