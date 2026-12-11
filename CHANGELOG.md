@@ -1,7 +1,10 @@
 ## [Unreleased]
 
+## [0.2.20] - 2026-12-11
+
 ### Fixed
 
+- **Media picker modal** live gallery updates (upload and processing) use a dedicated Turbo stream and selectable tiles instead of the full library item partial (wrong size, link to edit).
 - **Regenerate crops** keeps thumbnail derivatives, uses a fast path to queue missing `ResizeImagesJob`s when uploads are already in `resizing`, and `CreateImageThumbnailsJob` re-queues resize work when the record is stuck in `resizing`.
 - Thumbnail **WebP/AVIF** variants are preserved on crop regen, backfilled when the raster thumb exists without modern formats, and queued from the crop fast path when needed.
 - `swap_image!` no longer calls instance `after_commit` (raises in Active Record); reprocessing still starts via `after_commit :start_gallery_image_processing!` when the swapped file is in store.
