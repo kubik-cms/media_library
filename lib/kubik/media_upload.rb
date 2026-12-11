@@ -440,15 +440,23 @@ module Kubik
       return false if new_file.blank?
       return false unless image_data.present?
 
-      image_attacher.derivatives.dup.each_key do |key|
-        image_attacher.remove_derivative(key, delete: true)
-      end
-      image_attacher.atomic_persist
+      purge_image_derivatives_except_original!
 
       self.image = new_file
       self.aasm_state = 'uploaded'
+      return false unless save
 
-      save
+      queue_gallery_pipeline_restart_after_swap!
+      true
+    end
+
+    def gallery_image_in_store?
+      return false unless image_data.present?
+
+      storage = image.try(:storage_key)
+      return storage == :store if storage
+
+      image_data["storage"].to_s == "store"
     end
 
     def regenerate_crops_from_optimised!
@@ -624,6 +632,7 @@ module Kubik
       return false if pdf_upload?
       return false unless aasm_state == "uploaded"
       return false unless gallery_progress_uploaded?
+      return false unless gallery_image_in_store?
 
       true
     end
@@ -680,6 +689,27 @@ module Kubik
     after_commit { enqueue_pdf_preview }
 
     private
+
+    def purge_image_derivatives_except_original!
+      image_attacher.derivatives.dup.each_key do |key|
+        next if key.to_sym == :original
+
+        image_attacher.remove_derivative(key, delete: true)
+      end
+      image_attacher.atomic_persist
+    end
+
+    # Shrine promotes cache → store in a follow-up commit after swap; kick the pipeline once stored.
+    def queue_gallery_pipeline_restart_after_swap!
+      after_commit do
+        reload
+        next unless aasm_state == "uploaded"
+        next unless gallery_progress_uploaded?
+        next unless gallery_image_in_store?
+
+        process! if may_process?
+      end
+    end
 
     def send_to_optimising
       OptimiseImageJob.perform_later(self) if image_data.present?

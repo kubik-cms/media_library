@@ -29,7 +29,7 @@ class KubikMediaUploadRegenerationTest < ActiveSupport::TestCase
     assert removed.all? { |(_, delete)| delete }
   end
 
-  test "swap_image! clears derivatives assigns file and resets pipeline state" do
+  test "swap_image! clears derived versions keeps original assigns file and resets state" do
     upload = Kubik::MediaUpload.new(aasm_state: "ready", image_data: { "id" => "mediaupload/1/image/x.jpg" })
     removed = []
     upload.define_singleton_method(:image_attacher) do
@@ -47,11 +47,25 @@ class KubikMediaUploadRegenerationTest < ActiveSupport::TestCase
     upload.define_singleton_method(:image=) { |file| assigned = file }
     upload.define_singleton_method(:save) { true }
 
+    pipeline_callbacks = []
+    upload.define_singleton_method(:after_commit) { |&block| pipeline_callbacks << block }
+
     file = StringIO.new("fake")
     assert upload.swap_image!(file)
     assert_equal file, assigned
     assert_equal "uploaded", upload.aasm_state
-    assert_equal %i[original optimised landscape_800], removed
+    assert_equal %i[optimised landscape_800], removed
+    assert_equal 1, pipeline_callbacks.size
+
+    processed = false
+    upload.define_singleton_method(:reload) { self }
+    upload.define_singleton_method(:gallery_progress_uploaded?) { true }
+    upload.define_singleton_method(:gallery_image_in_store?) { true }
+    upload.define_singleton_method(:may_process?) { true }
+    upload.define_singleton_method(:process!) { processed = true }
+
+    pipeline_callbacks.each(&:call)
+    assert processed
   end
 
   test "regenerate_crops_from_optimised! is false without optimised master" do
