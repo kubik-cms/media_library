@@ -429,8 +429,8 @@ module Kubik
         image_attacher.remove_derivative(key, delete: true)
       end
       image_attacher.atomic_persist
-      update_column(:aasm_state, 'uploaded')
-      process!
+      self.aasm_state = 'uploaded'
+      process! if may_process?
     end
 
     CROP_REGEN_PRESERVED_DERIVATIVES = %i[original optimised].freeze
@@ -469,7 +469,7 @@ module Kubik
         image_attacher.remove_derivative(key, delete: true)
       end
       image_attacher.atomic_persist
-      update_column(:aasm_state, 'optimised') # rubocop:disable Rails/SkipsModelValidations
+      self.aasm_state = 'optimised'
       return false unless may_create_thumbnails?
 
       create_thumbnails!

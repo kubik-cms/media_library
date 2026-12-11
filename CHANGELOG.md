@@ -15,6 +15,8 @@
 - After swap, the optimise → thumbnail → resize pipeline is restarted once the new file is promoted to store (`gallery_image_in_store?`); gallery processing no longer starts while the attachment is still in cache.
 - Swap control on the edit screen no longer uses a nested `<form>` (which could submit the main update form and save empty Editor.js JSON into `img_title`).
 - `gallery_title` / `gallery_display_name` extract plain text from WYSIWYG fields so empty Editor.js documents fall back to the filename.
+- Edit-screen **crop** and **re-optimise** controls use `fetch` POST (same nested-form fix as swap) instead of `link_to method: :post` inside the update form.
+- `regenerate_derivatives!` / `regenerate_crops_from_optimised!` set `aasm_state` on the model so AASM events fire reliably after maintenance actions.
 
 ## [0.2.15] - 2026-12-06
 

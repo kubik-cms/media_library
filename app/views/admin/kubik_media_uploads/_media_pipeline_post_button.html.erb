@@ -1,0 +1,22 @@
+<%# locals: url, icon, title, confirm %>
+<button type="button"
+        class="material-symbols-outlined kubik-media-gallery--media_item_container--icon kubik-media-gallery--pipeline_post_button"
+        title="<%= title %>"
+        data-url="<%= url %>"
+        data-confirm="<%= confirm %>"
+        onclick="(function (btn) {
+          if (!confirm(btn.dataset.confirm)) return;
+          var meta = document.querySelector('meta[name=csrf-token]');
+          var headers = meta ? { 'X-CSRF-Token': meta.content } : {};
+          fetch(btn.dataset.url, {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: headers
+          }).then(function (response) {
+            window.location = response.redirected ? response.url : window.location.href;
+          }).catch(function () {
+            alert('Request failed. Please try again.');
+          });
+        })(this)">
+  <%= icon %>
+</button>

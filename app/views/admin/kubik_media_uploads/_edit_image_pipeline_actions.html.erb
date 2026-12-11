@@ -1,18 +1,17 @@
 <% upload = local_assigns.fetch(:upload) %>
 <% return unless upload.image_data.present? %>
 
+<%# Inside the ActiveAdmin edit form — use fetch POST buttons, not nested <form> link_to :post. %>
 <%= render "swap_image_control", upload: upload %>
 <% if upload.optimised_master_ready? %>
-  <%= link_to("crop",
-              regenerate_crops_admin_kubik_media_upload_path(upload),
-              class: "material-symbols-outlined kubik-media-gallery--media_item_container--icon",
-              method: :post,
-              title: "Regenerate crops from optimised master",
-              data: { confirm: "Regenerate all crops from the optimised version? (Optimised master is kept.)", turbo: false }) %>
+  <%= render "media_pipeline_post_button",
+             url: regenerate_crops_admin_kubik_media_upload_path(upload),
+             icon: "crop",
+             title: "Regenerate crops from optimised master",
+             confirm: "Regenerate all crops from the optimised version? (Optimised master is kept.)" %>
 <% end %>
-<%= link_to("high_quality",
-            regenerate_admin_kubik_media_upload_path(upload),
-            class: "material-symbols-outlined kubik-media-gallery--media_item_container--icon",
-            method: :post,
-            title: "Re-optimise and regenerate all versions",
-            data: { confirm: "Re-run optimisation from the original and regenerate all versions?", turbo: false }) %>
+<%= render "media_pipeline_post_button",
+           url: regenerate_admin_kubik_media_upload_path(upload),
+           icon: "high_quality",
+           title: "Re-optimise and regenerate all versions",
+           confirm: "Re-run optimisation from the original and regenerate all versions?" %>
