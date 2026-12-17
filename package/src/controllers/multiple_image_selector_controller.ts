@@ -1,8 +1,10 @@
 import { Controller } from "@hotwired/stimulus"
-import { template } from 'lodash'
+import { TemplateExecutor } from 'lodash'
 import { applyTemplateImageSources } from '../apply_template_image_sources'
+import { LodashTemplateCache } from '../lodash_template_cache'
 
 export default class extends Controller {
+  private readonly templateCache = new LodashTemplateCache()
   relatedMediaValue: Array<{id: number; thumb: string; deleteImage: boolean}>
   imageContainerTarget: HTMLElement
   imageTemplateTarget: HTMLElement
@@ -53,24 +55,24 @@ export default class extends Controller {
     applyTemplateImageSources(this.imageContainerTarget)
   }
 
-  get imageTemplate(): Function {
-    return template(this.imageTemplateTarget.innerHTML);
+  get imageTemplate(): TemplateExecutor {
+    return this.templateCache.compile('image', this.imageTemplateTarget.innerHTML)
   }
 
-  get emptyTemplate(): Function {
-    return template(this.emptyTemplateTarget.innerHTML);
+  get emptyTemplate(): TemplateExecutor {
+    return this.templateCache.compile('empty', this.emptyTemplateTarget.innerHTML)
   }
 
-  get existingFieldsDeleteTemplate(): Function {
-    return template(this.existingFieldsDeleteTemplateTarget.innerHTML);
+  get existingFieldsDeleteTemplate(): TemplateExecutor {
+    return this.templateCache.compile('existingDelete', this.existingFieldsDeleteTemplateTarget.innerHTML)
   }
 
-  get existingFieldsTemplate(): Function {
-    return template(this.existingFieldsTemplateTarget.innerHTML);
+  get existingFieldsTemplate(): TemplateExecutor {
+    return this.templateCache.compile('existingFields', this.existingFieldsTemplateTarget.innerHTML)
   }
 
-  get newFieldsTemplate(): Function {
-    return template(this.newFieldsTemplateTarget.innerHTML);
+  get newFieldsTemplate(): TemplateExecutor {
+    return this.templateCache.compile('newFields', this.newFieldsTemplateTarget.innerHTML)
   }
   relatedMediaValueChanged(): void {
     this._renderImages()

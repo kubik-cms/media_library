@@ -83,10 +83,14 @@ export function patchMultipleImageSelectorController(ControllerClass) {
   if (!ControllerClass || ControllerClass.__kubikNestedIdPatch) return
 
   ControllerClass.prototype._renderImages = function renderGalleryNestedFields() {
-    this.relatedMediaValue = (this.relatedMediaValue || []).map((entry) => normalizeGalleryUploadEntry(entry))
+    const entries = (this.relatedMediaValue || []).map((entry) => normalizeGalleryUploadEntry(entry))
+    if (JSON.stringify(entries) !== JSON.stringify(this.relatedMediaValue || [])) {
+      this.relatedMediaValue = entries
+      return
+    }
 
     this.imageContainerTarget.innerHTML = ''
-    this.relatedMediaValue.forEach(function renderEntry(image, index) {
+    entries.forEach(function renderEntry(image, index) {
       const position = image.position ?? index + 1
       const imageData = { ...image, index, position }
       if (!image.thumb || image.thumb.length === 0) return

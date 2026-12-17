@@ -1,4 +1,13 @@
 import { Controller } from "@hotwired/stimulus";
+function applyTemplateImageSources(root) {
+  root.querySelectorAll("img[data-thumb-src]").forEach((img) => {
+    const url = img.dataset.thumbSrc;
+    if (!url)
+      return;
+    img.src = url;
+    img.removeAttribute("data-thumb-src");
+  });
+}
 var commonjsGlobal = typeof globalThis !== "undefined" ? globalThis : typeof window !== "undefined" ? window : typeof global !== "undefined" ? global : typeof self !== "undefined" ? self : {};
 var lodash = { exports: {} };
 /**
@@ -723,10 +732,10 @@ var lodash = { exports: {} };
       }();
       var ctxClearTimeout = context.clearTimeout !== root.clearTimeout && context.clearTimeout, ctxNow = Date && Date.now !== root.Date.now && Date.now, ctxSetTimeout = context.setTimeout !== root.setTimeout && context.setTimeout;
       var nativeCeil = Math2.ceil, nativeFloor = Math2.floor, nativeGetSymbols = Object2.getOwnPropertySymbols, nativeIsBuffer = Buffer ? Buffer.isBuffer : undefined$1, nativeIsFinite = context.isFinite, nativeJoin = arrayProto.join, nativeKeys = overArg(Object2.keys, Object2), nativeMax = Math2.max, nativeMin = Math2.min, nativeNow = Date.now, nativeParseInt = context.parseInt, nativeRandom = Math2.random, nativeReverse = arrayProto.reverse;
-      var DataView = getNative(context, "DataView"), Map = getNative(context, "Map"), Promise = getNative(context, "Promise"), Set = getNative(context, "Set"), WeakMap = getNative(context, "WeakMap"), nativeCreate = getNative(Object2, "create");
+      var DataView = getNative(context, "DataView"), Map2 = getNative(context, "Map"), Promise = getNative(context, "Promise"), Set = getNative(context, "Set"), WeakMap = getNative(context, "WeakMap"), nativeCreate = getNative(Object2, "create");
       var metaMap = WeakMap && new WeakMap();
       var realNames = {};
-      var dataViewCtorString = toSource(DataView), mapCtorString = toSource(Map), promiseCtorString = toSource(Promise), setCtorString = toSource(Set), weakMapCtorString = toSource(WeakMap);
+      var dataViewCtorString = toSource(DataView), mapCtorString = toSource(Map2), promiseCtorString = toSource(Promise), setCtorString = toSource(Set), weakMapCtorString = toSource(WeakMap);
       var symbolProto = Symbol ? Symbol.prototype : undefined$1, symbolValueOf = symbolProto ? symbolProto.valueOf : undefined$1, symbolToString = symbolProto ? symbolProto.toString : undefined$1;
       function lodash2(value) {
         if (isObjectLike(value) && !isArray(value) && !(value instanceof LazyWrapper)) {
@@ -935,7 +944,7 @@ var lodash = { exports: {} };
         this.size = 0;
         this.__data__ = {
           "hash": new Hash(),
-          "map": new (Map || ListCache)(),
+          "map": new (Map2 || ListCache)(),
           "string": new Hash()
         };
       }
@@ -1000,7 +1009,7 @@ var lodash = { exports: {} };
         var data = this.__data__;
         if (data instanceof ListCache) {
           var pairs = data.__data__;
-          if (!Map || pairs.length < LARGE_ARRAY_SIZE - 1) {
+          if (!Map2 || pairs.length < LARGE_ARRAY_SIZE - 1) {
             pairs.push([key, value]);
             this.size = ++data.size;
             return this;
@@ -2740,7 +2749,7 @@ var lodash = { exports: {} };
         return result2;
       };
       var getTag = baseGetTag;
-      if (DataView && getTag(new DataView(new ArrayBuffer(1))) != dataViewTag || Map && getTag(new Map()) != mapTag || Promise && getTag(Promise.resolve()) != promiseTag || Set && getTag(new Set()) != setTag || WeakMap && getTag(new WeakMap()) != weakMapTag) {
+      if (DataView && getTag(new DataView(new ArrayBuffer(1))) != dataViewTag || Map2 && getTag(new Map2()) != mapTag || Promise && getTag(Promise.resolve()) != promiseTag || Set && getTag(new Set()) != setTag || WeakMap && getTag(new WeakMap()) != weakMapTag) {
         getTag = function(value) {
           var result2 = baseGetTag(value), Ctor = result2 == objectTag ? value.constructor : undefined$1, ctorString = Ctor ? toSource(Ctor) : "";
           if (ctorString) {
@@ -5438,16 +5447,24 @@ var lodash = { exports: {} };
     }
   }).call(commonjsGlobal);
 })(lodash, lodash.exports);
-function applyTemplateImageSources(root) {
-  root.querySelectorAll("img[data-thumb-src]").forEach((img) => {
-    const url = img.dataset.thumbSrc;
-    if (!url)
-      return;
-    img.src = url;
-    img.removeAttribute("data-thumb-src");
-  });
+class LodashTemplateCache {
+  constructor() {
+    this.cache = /* @__PURE__ */ new Map();
+  }
+  compile(key, html) {
+    let compiled = this.cache.get(key);
+    if (!compiled) {
+      compiled = lodash.exports.template(html);
+      this.cache.set(key, compiled);
+    }
+    return compiled;
+  }
 }
 class image_selector_controller_default extends Controller {
+  constructor() {
+    super(...arguments);
+    this.templateCache = new LodashTemplateCache();
+  }
   connect() {
     this._renderResults();
   }
@@ -5468,19 +5485,19 @@ class image_selector_controller_default extends Controller {
     applyTemplateImageSources(this.imageContainerTarget);
   }
   get imageTemplate() {
-    return lodash.exports.template(this.imageTemplateTarget.innerHTML);
+    return this.templateCache.compile("image", this.imageTemplateTarget.innerHTML);
   }
   get emptyTemplate() {
-    return lodash.exports.template(this.emptyTemplateTarget.innerHTML);
+    return this.templateCache.compile("empty", this.emptyTemplateTarget.innerHTML);
   }
   get existingFieldsDeleteTemplate() {
-    return lodash.exports.template(this.existingFieldsDeleteTemplateTarget.innerHTML);
+    return this.templateCache.compile("existingDelete", this.existingFieldsDeleteTemplateTarget.innerHTML);
   }
   get existingFieldsTemplate() {
-    return lodash.exports.template(this.existingFieldsTemplateTarget.innerHTML);
+    return this.templateCache.compile("existingFields", this.existingFieldsTemplateTarget.innerHTML);
   }
   get newFieldsTemplate() {
-    return lodash.exports.template(this.newFieldsTemplateTarget.innerHTML);
+    return this.templateCache.compile("newFields", this.newFieldsTemplateTarget.innerHTML);
   }
   relatedMediaValueChanged() {
     this._renderResults();
@@ -5509,6 +5526,10 @@ image_selector_controller_default.targets = [
   "mediaUploadDelete"
 ];
 class multiple_image_selector_controller_default extends Controller {
+  constructor() {
+    super(...arguments);
+    this.templateCache = new LodashTemplateCache();
+  }
   connect() {
     this._renderImages();
   }
@@ -5533,19 +5554,19 @@ class multiple_image_selector_controller_default extends Controller {
     applyTemplateImageSources(this.imageContainerTarget);
   }
   get imageTemplate() {
-    return lodash.exports.template(this.imageTemplateTarget.innerHTML);
+    return this.templateCache.compile("image", this.imageTemplateTarget.innerHTML);
   }
   get emptyTemplate() {
-    return lodash.exports.template(this.emptyTemplateTarget.innerHTML);
+    return this.templateCache.compile("empty", this.emptyTemplateTarget.innerHTML);
   }
   get existingFieldsDeleteTemplate() {
-    return lodash.exports.template(this.existingFieldsDeleteTemplateTarget.innerHTML);
+    return this.templateCache.compile("existingDelete", this.existingFieldsDeleteTemplateTarget.innerHTML);
   }
   get existingFieldsTemplate() {
-    return lodash.exports.template(this.existingFieldsTemplateTarget.innerHTML);
+    return this.templateCache.compile("existingFields", this.existingFieldsTemplateTarget.innerHTML);
   }
   get newFieldsTemplate() {
-    return lodash.exports.template(this.newFieldsTemplateTarget.innerHTML);
+    return this.templateCache.compile("newFields", this.newFieldsTemplateTarget.innerHTML);
   }
   relatedMediaValueChanged() {
     this._renderImages();
@@ -7905,9 +7926,13 @@ function patchMultipleImageSelectorController(ControllerClass) {
   if (!ControllerClass || ControllerClass.__kubikNestedIdPatch)
     return;
   ControllerClass.prototype._renderImages = function renderGalleryNestedFields() {
-    this.relatedMediaValue = (this.relatedMediaValue || []).map((entry) => normalizeGalleryUploadEntry(entry));
+    const entries = (this.relatedMediaValue || []).map((entry) => normalizeGalleryUploadEntry(entry));
+    if (JSON.stringify(entries) !== JSON.stringify(this.relatedMediaValue || [])) {
+      this.relatedMediaValue = entries;
+      return;
+    }
     this.imageContainerTarget.innerHTML = "";
-    this.relatedMediaValue.forEach(function renderEntry(image, index2) {
+    entries.forEach(function renderEntry(image, index2) {
       var _a;
       const position = (_a = image.position) != null ? _a : index2 + 1;
       const imageData = { ...image, index: index2, position };
