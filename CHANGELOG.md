@@ -10,7 +10,7 @@
 
 ### Package
 
-- Bump `@kubik-cms/media_library` to **0.1.15** (`npm run build` in `package/`, then `bin/kubik-gems sync --link-js` in host apps).
+- Bump `@kubik-cms/media_library` to **0.1.16** (`npm run build` in `package/`, then `bin/kubik-gems sync --link-js` in host apps).
 
 ## [0.2.20] - 2026-12-11
 
