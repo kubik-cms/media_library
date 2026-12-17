@@ -1,5 +1,11 @@
 ## [Unreleased]
 
+## [0.2.22] - 2026-12-17
+
+### Package
+
+- `@kubik-cms/media_library` **0.1.16** (npm metadata; matches `package/` on this release).
+
 ## [0.2.21] - 2026-12-17
 
 ### Fixed
@@ -10,7 +16,7 @@
 
 ### Package
 
-- Bump `@kubik-cms/media_library` to **0.1.16** (`npm run build` in `package/`, then `bin/kubik-gems sync --link-js` in host apps).
+- Bump `@kubik-cms/media_library` to **0.1.15** (`npm run build` in `package/`, then `bin/kubik-gems sync --link-js` in host apps).
 
 ## [0.2.20] - 2026-12-11
 
