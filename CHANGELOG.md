@@ -5,6 +5,10 @@
 - Gallery **multiple image selector**: cache compiled Lodash templates per controller (stops `lodash.templateSources` growth / memory leak on each thumbnail render).
 - `patchMultipleImageSelectorController` no longer reassigns `relatedMediaValue` on every paint (only when normalization changes data), avoiding runaway re-renders when picking gallery images.
 
+### Package
+
+- Bump `@kubik-cms/media_library` to **0.1.15** (`npm run build` in `package/`, then `bin/kubik-gems sync --link-js` in host apps).
+
 ## [0.2.20] - 2026-12-11
 
 ### Fixed
