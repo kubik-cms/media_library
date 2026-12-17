@@ -24,6 +24,21 @@ export function joinUploadIdFrom(entry) {
   return null
 }
 
+export function galleryImageTemplateData(image, index) {
+  const position = image.position ?? index + 1
+  const base = { ...image, index, position }
+  const joinId = joinUploadIdFrom(base)
+  const returnPayload = { index }
+  if (joinId != null) {
+    returnPayload.id = joinId
+  }
+  return {
+    ...base,
+    id: joinId != null ? joinId : '',
+    returnPayload: JSON.stringify(returnPayload),
+  }
+}
+
 export function normalizeGalleryUploadEntry(entry) {
   if (!entry || typeof entry !== 'object') return entry
 
@@ -91,23 +106,24 @@ export function patchMultipleImageSelectorController(ControllerClass) {
 
     this.imageContainerTarget.innerHTML = ''
     entries.forEach(function renderEntry(image, index) {
-      const position = image.position ?? index + 1
-      const imageData = { ...image, index, position }
-      if (!image.thumb || image.thumb.length === 0) return
+      const imageData = galleryImageTemplateData(image, index)
+      const hasThumb = image.thumb && image.thumb.length > 0
 
-      if (imageData.deleteImage) {
-        this.imageContainerTarget.innerHTML += this.existingFieldsDeleteTemplate(imageData)
-      } else {
-        this.imageContainerTarget.innerHTML += this.imageTemplate(imageData)
+      if (hasThumb) {
+        if (imageData.deleteImage) {
+          this.imageContainerTarget.innerHTML += this.existingFieldsDeleteTemplate(imageData)
+        } else {
+          this.imageContainerTarget.innerHTML += this.imageTemplate(imageData)
+        }
       }
 
       if (joinUploadIdFrom(imageData) != null) {
         this.imageContainerTarget.innerHTML += this.existingFieldsTemplate(imageData)
-      } else {
+      } else if (imageData.kubik_media_upload_id != null) {
         this.imageContainerTarget.innerHTML += this.newFieldsTemplate(imageData)
       }
 
-      appendPositionField(this.imageContainerTarget, this.element, index, position)
+      appendPositionField(this.imageContainerTarget, this.element, index, imageData.position)
     }, this)
     this.imageContainerTarget.innerHTML += this.emptyTemplate()
 

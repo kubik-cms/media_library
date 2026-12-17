@@ -2,6 +2,7 @@ import { Controller } from "@hotwired/stimulus"
 import { TemplateExecutor } from 'lodash'
 import { applyTemplateImageSources } from '../apply_template_image_sources'
 import { LodashTemplateCache } from '../lodash_template_cache'
+import { galleryImageTemplateData, joinUploadIdFrom } from '../multiple_image_selector_nested_ids'
 
 export default class extends Controller {
   private readonly templateCache = new LodashTemplateCache()
@@ -37,14 +38,14 @@ export default class extends Controller {
   _renderImages(): void {
     this.imageContainerTarget.innerHTML = ''
     this.relatedMediaValue.forEach( function(image, index) {
-      const imageData = { ...image, ...{ index: index } }
+      const imageData = galleryImageTemplateData(image, index)
       if(image.thumb && image.thumb.length > 0) {
         if(imageData.deleteImage) {
           this.imageContainerTarget.innerHTML += this.existingFieldsDeleteTemplate(imageData)
         } else {
           this.imageContainerTarget.innerHTML += this.imageTemplate(imageData)
         }
-        if(typeof imageData.id !== 'undefined') {
+        if(joinUploadIdFrom(imageData) != null) {
           this.imageContainerTarget.innerHTML += this.existingFieldsTemplate(imageData)
         } else {
           this.imageContainerTarget.innerHTML += this.newFieldsTemplate(imageData)

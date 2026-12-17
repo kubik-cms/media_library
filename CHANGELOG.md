@@ -1,9 +1,12 @@
 ## [Unreleased]
 
+## [0.2.21] - 2026-12-17
+
 ### Fixed
 
 - Gallery **multiple image selector**: cache compiled Lodash templates per controller (stops `lodash.templateSources` growth / memory leak on each thumbnail render).
 - `patchMultipleImageSelectorController` no longer reassigns `relatedMediaValue` on every paint (only when normalization changes data), avoiding runaway re-renders when picking gallery images.
+- Gallery swap payload uses `${returnPayload}` and `galleryImageTemplateData` so Lodash templates do not reference an undefined `id` on new rows; position fields use `imageData.position` so the add tile renders after the first image.
 
 ### Package
 
